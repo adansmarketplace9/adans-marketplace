@@ -60,7 +60,6 @@ th{color:#7c879d;font-weight:bold}
 </style>
 </head>
 <body>
-
 <div id="login" class="login">
  <div class="logo">ADAN'S MARKETPLACE</div>
  <h2>Admin Control Center</h2>
@@ -68,7 +67,6 @@ th{color:#7c879d;font-weight:bold}
  <button id="loginBtn" class="primary" style="width:100%;margin-top:14px">Continue with Google</button>
  <p id="loginMsg" class="muted"></p>
 </div>
-
 <div id="app" class="layout hidden">
 <aside class="side">
  <div class="brand">ADAN'S ADMIN<small>MARKETPLACE CONTROL PANEL</small></div>
@@ -84,12 +82,11 @@ th{color:#7c879d;font-weight:bold}
  <button class="nav" data-page="Chats">☏ Chat Monitoring</button>
  <button class="nav" id="logoutBtn">⇥ Logout</button>
 </aside>
-
 <main class="main">
  <header class="top">
   <div>
    <h1 id="title">Dashboard</h1>
-   <div class="muted">Marketplace administration · <span id="adminEmail"></span></div>
+   <div class="muted">Marketplace administration · <span id="adminEmail"></span> · Auto-refresh every 30 seconds</div>
   </div>
   <div style="display:flex;gap:8px">
    <button id="bell" onclick="toggleNotifications()">♢ <span id="unread">0</span></button>
@@ -99,7 +96,6 @@ th{color:#7c879d;font-weight:bold}
  <div id="content"></div>
 </main>
 </div>
-
 <div id="notificationPanel">
  <div style="display:flex;justify-content:space-between;align-items:center">
   <strong>Admin Notifications</strong>
@@ -107,7 +103,6 @@ th{color:#7c879d;font-weight:bold}
  </div>
  <div id="notificationList"></div>
 </div>
-
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}
@@ -116,7 +111,6 @@ import {
  getFirestore,collection,getDocs,doc,updateDoc,deleteDoc,addDoc,
  setDoc,serverTimestamp,getDoc,onSnapshot,query,where
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-
 const firebaseConfig={
  apiKey:"AIzaSyA-J6Y9kYKsUkAjdgYtWjfw4iWlB1VNv98",
   authDomain: "adan-s-marketplace.firebaseapp.com",
@@ -126,46 +120,42 @@ const firebaseConfig={
   appId: "1:173210243617:web:0da5165c5cd7f0ed784960",
   measurementId: "G-3KMG8SD614"
 };
-
 const ADMIN_UID='XjF9qI5i2VcCytmg1Nqjs1Gd9Tj2';
 const app=initializeApp(firebaseConfig);
 const auth=getAuth(app);
 const db=getFirestore(app);
 const provider=new GoogleAuthProvider();
-
 let data={
  users:[],products:[],orders:[],chats:[],withdrawals:[],
  delivery:[],reviews:[],private:{},sellerPrivate:{}
 };
-
 let current='Dashboard';
 let listeners=[];
 let notifications=[];
 let unreadCount=0;
 let seenOrders=new Set(),seenReviews=new Set(),seenMessages=new Set();
 let firstOrders=true,firstReviews=true,firstMessages=true;
+let loadErrors={};
+let autoRefreshTimer=null;
+let refreshInProgress=false;
 let audioContext=null;
-
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({
  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
 }[c]));
 const rs=n=>'Rs. '+Number(n||0).toLocaleString('en-PK');
-
 const stamp=v=>{
  if(!v)return '—';
  if(v.toDate)return v.toDate().toLocaleString();
  let d=new Date(v);
  return isNaN(d)?esc(v):d.toLocaleString();
 };
-
 const badge=s=>{
  let v=String(s||'pending');
  let cls=['approved','active','paid','delivered','admin approved'].includes(v.toLowerCase())?'ok':
  ['rejected','banned','cancelled'].includes(v.toLowerCase())?'no':'';
  return `<span class="badge ${cls}">${esc(v)}</span>`;
 };
-
 function beep(){
  try{
   if(!audioContext)audioContext=new(window.AudioContext||window.webkitAudioContext)();
@@ -184,7 +174,6 @@ function beep(){
   });
  }catch(e){console.warn(e)}
 }
-
 function renderNotifications(){
  $('unread').textContent=unreadCount>99?'99+':unreadCount;
  $('notificationList').innerHTML=notifications.length?
@@ -196,7 +185,6 @@ function renderNotifications(){
  </div>`).join(''):
  '<div class="empty">No notifications yet.</div>';
 }
-
 function addNotification(title,message,id,type){
  const key=type+'_'+id;
  if(notifications.some(n=>n.key===key))return;
@@ -209,7 +197,6 @@ function addNotification(title,message,id,type){
  renderNotifications();
  beep();
 }
-
 function loadNotifications(){
  try{
   notifications=JSON.parse(localStorage.getItem('admin_market_notifications')||'[]');
@@ -218,24 +205,20 @@ function loadNotifications(){
  unreadCount=notifications.filter(n=>!n.read).length;
  renderNotifications();
 }
-
 window.toggleNotifications=()=>{
  const p=$('notificationPanel');
  p.style.display=p.style.display==='block'?'none':'block';
 };
-
 window.markAllRead=()=>{
  notifications=notifications.map(n=>({...n,read:true}));
  unreadCount=0;
  localStorage.setItem('admin_market_notifications',JSON.stringify(notifications));
  renderNotifications();
 };
-
 function stopListeners(){
  listeners.forEach(fn=>{try{fn()}catch(e){}});
  listeners=[];
 }
-
 function resetNotifications(){
  stopListeners();
  seenOrders.clear();seenReviews.clear();seenMessages.clear();
@@ -243,27 +226,47 @@ function resetNotifications(){
  notifications=[];unreadCount=0;
  renderNotifications();
 }
-
 $('loginBtn').onclick=async()=>{
  try{
   $('loginMsg').textContent='Signing in...';
   await signInWithPopup(auth,provider);
  }catch(e){$('loginMsg').textContent=e.message}
 };
-
 $('logoutBtn').onclick=()=>signOut(auth);
-
 $('refreshBtn').onclick=async()=>{
- await load();
- show(current);
+ await refreshCurrentPage();
 };
-
+async function refreshCurrentPage(){
+ if(refreshInProgress || !auth.currentUser || auth.currentUser.uid!==ADMIN_UID)return;
+ refreshInProgress=true;
+ const btn=$('refreshBtn');
+ const oldText=btn.textContent;
+ btn.textContent='Refreshing...';
+ btn.disabled=true;
+ try{
+  await load();
+  show(current);
+ }catch(e){
+  console.error('Refresh failed:',e);
+ }finally{
+  refreshInProgress=false;
+  btn.disabled=false;
+  btn.textContent=oldText;
+ }
+}
+function startAutoRefresh(){
+ if(autoRefreshTimer)clearInterval(autoRefreshTimer);
+ autoRefreshTimer=setInterval(refreshCurrentPage,30000);
+}
+function stopAutoRefresh(){
+ if(autoRefreshTimer){clearInterval(autoRefreshTimer);autoRefreshTimer=null;}
+}
 document.querySelectorAll('.nav[data-page]').forEach(b=>{
  b.onclick=()=>show(b.dataset.page);
 });
-
 onAuthStateChanged(auth,async user=>{
  if(!user){
+  stopAutoRefresh();
   stopListeners();
   $('login').classList.remove('hidden');
   $('app').classList.add('hidden');
@@ -282,36 +285,34 @@ onAuthStateChanged(auth,async user=>{
  if(auth.currentUser?.uid===ADMIN_UID){
   show('Dashboard');
   startNotificationListeners();
+  startAutoRefresh();
  }
 });
-
 async function readCol(name){
  const s=await getDocs(collection(db,name));
  return s.docs.map(x=>({id:x.id,...x.data()}));
 }
-
 async function load(){
+ loadErrors={};
  const names=['users','products','orders','chats','withdrawals','deliveryPeople','reviews'];
  const results=await Promise.allSettled(names.map(readCol));
  const keys=['users','products','orders','chats','withdrawals','delivery','reviews'];
  results.forEach((r,i)=>{
-  if(r.status==='fulfilled')data[keys[i]]=r.value;
+  if(r.status==='fulfilled'){data[keys[i]]=r.value;delete loadErrors[keys[i]];}
   else{
    console.warn(names[i]+' could not load:',r.reason?.message);
+   loadErrors[keys[i]]=r.reason?.message||'Read failed';
    data[keys[i]]=[];
   }
  });
-
  data.private={};
  data.sellerPrivate={};
-
  await Promise.all(data.orders.map(async o=>{
   try{
    const q=await getDoc(doc(db,'orderPrivate',o.id));
    if(q.exists())data.private[o.id]=q.data();
   }catch(e){console.warn('Private order unavailable:',e.message)}
  }));
-
  const sellerIds=[...new Set(data.withdrawals.map(w=>w.sellerId).filter(Boolean))];
  await Promise.all(sellerIds.map(async id=>{
   try{
@@ -320,7 +321,6 @@ async function load(){
   }catch(e){console.warn('Seller payout details unavailable:',e.message)}
  }));
 }
-
 function show(p){
  current=p;
  $('title').textContent=p;
@@ -332,7 +332,6 @@ function show(p){
   Commission,Users,Reviews,Chats
  }[p]||Dashboard)();
 }
-
 function Dashboard(){
  const sellers=data.users.filter(u=>u.seller||u.role==='seller'||(u.roles||[]).includes('seller'));
  const delivered=data.orders.filter(o=>String(o.trackingStatus||o.status).toLowerCase()==='delivered');
@@ -354,23 +353,32 @@ function Dashboard(){
   <div class="notice">Buyer private delivery information is retrieved separately from the restricted orderPrivate collection. Actual access depends on your Firestore security rules.</div>
  </div>`;
 }
-
 function Products(){
  $('content').innerHTML=`
  <div class="panel"><h3>Product Review</h3>
+ <p class="muted">Products are loaded from the Firestore <b>products</b> collection. New submissions appear automatically.</p>
+ ${loadErrors.products?`<div class="notice" style="background:#fff0f0;color:#a11">Could not read products: ${esc(loadErrors.products)}. Check Firestore read rules and confirm the seller is using the same Firebase project.</div>`:''}
+ <div class="toolbar"><input id="productSearch" placeholder="Search product, seller or category..." oninput="filterAdminProducts()"><button class="soft" onclick="load().then(()=>Products())">Refresh Products</button></div>
  <div class="tablewrap"><table>
- <thead><tr><th>Product</th><th>Seller</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
- <tbody>${data.products.map(p=>`
- <tr><td>${esc(p.name||p.productName)}</td>
- <td>${esc(p.shopName||p.shop||p.sellerName||p.sellerId)}</td>
- <td>${rs(p.price)}</td><td>${badge(p.status)}</td>
+ <thead><tr><th>Image</th><th>Product</th><th>Seller</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+ <tbody id="adminProductRows">${data.products.map(p=>`
+ <tr data-search="${esc([p.name,p.productName,p.sellerName,p.sellerId,p.category].join(' ').toLowerCase())}">
+ <td>${p.image?`<img src="${esc(p.image)}" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:8px">`:'—'}</td>
+ <td>${esc(p.name||p.productName||'Unnamed product')}<br><small class="muted">${esc(p.description||'')}</small></td>
+ <td>${esc(p.shopName||p.shop||p.sellerName||p.sellerId||'Unknown seller')}<br><small class="muted">${esc(p.sellerId||'')}</small></td>
+ <td>${esc(p.category||'—')}</td><td>${rs(p.price)}</td><td>${esc(p.stock??'—')}</td><td>${badge(p.status)}</td>
  <td><button class="action green" onclick="productStatus('${p.id}','approved')">Approve</button>
  <button class="action red" onclick="productStatus('${p.id}','rejected')">Reject</button>
  <button class="action soft" onclick="removeProduct('${p.id}')">Delete</button></td></tr>
- `).join('')||'<tr><td colspan="5" class="empty">No products found.</td></tr>'}</tbody>
+ `).join('')||'<tr><td colspan="8" class="empty">No products found in the products collection.</td></tr>'}</tbody>
  </table></div></div>`;
 }
-
+window.filterAdminProducts=()=>{
+ const q=($('productSearch')?.value||'').toLowerCase();
+ document.querySelectorAll('#adminProductRows tr[data-search]').forEach(row=>{
+  row.style.display=row.dataset.search.includes(q)?'':'none';
+ });
+};
 window.productStatus=async(id,status)=>{
  if(!confirm(status+' this product?'))return;
  try{
@@ -380,7 +388,6 @@ window.productStatus=async(id,status)=>{
   await load();Products();
  }catch(e){alert(e.message)}
 };
-
 window.removeProduct=async id=>{
  if(!confirm('Permanently delete this product?'))return;
  try{
@@ -388,7 +395,6 @@ window.removeProduct=async id=>{
   await load();Products();
  }catch(e){alert(e.message)}
 };
-
 function Sellers(){
  const a=data.users.filter(u=>u.seller||u.role==='seller'||(u.roles||[]).includes('seller'));
  $('content').innerHTML=`
@@ -408,7 +414,6 @@ function Sellers(){
  }).join('')||'<tr><td colspan="7" class="empty">No seller applications found.</td></tr>'}</tbody>
  </table></div></div>`;
 }
-
 window.sellerApproval=async(uid,status)=>{
  try{
   await updateDoc(doc(db,'users',uid),{
@@ -421,7 +426,6 @@ window.sellerApproval=async(uid,status)=>{
   await load();Sellers();
  }catch(e){alert('Could not update seller: '+e.message)}
 };
-
 window.sellerBan=async uid=>{
  const u=data.users.find(x=>x.id===uid);
  const banned=u?.sellerAccountStatus==='banned';
@@ -440,13 +444,11 @@ window.sellerBan=async uid=>{
   await load();Sellers();
  }catch(e){alert(e.message)}
 };
-
 const tracking=[
  'Order Placed','Seller Accepted','Admin Approval Pending','Admin Approved',
  'Ready for Pickup','Picked Up','Ready to Ship','In Transit',
  'Out for Delivery','Delivered','Rejected','Cancelled'
 ];
-
 function Orders(){
  $('content').innerHTML=`
  <div class="panel"><h3>Central Orders & Tracking</h3>
@@ -469,7 +471,6 @@ function Orders(){
  `).join('')||'<tr><td colspan="9" class="empty">No central orders found.</td></tr>'}</tbody>
  </table></div></div>`;
 }
-
 window.saveTracking=async id=>{
  const v=$('track_'+id).value;
  try{
@@ -480,7 +481,6 @@ window.saveTracking=async id=>{
   await load();Orders();
  }catch(e){alert('Tracking update failed: '+e.message)}
 };
-
 window.adminDecision=async(id,status)=>{
  const order=data.orders.find(o=>o.id===id);
  if(status==='approved'&&String(order?.sellerDecision||'').toLowerCase()!=='accepted'){
@@ -497,7 +497,6 @@ window.adminDecision=async(id,status)=>{
   await load();Orders();
  }catch(e){alert(e.message)}
 };
-
 window.privateOrder=async id=>{
  const box=$('private_'+id);
  box.textContent='Loading...';
@@ -517,7 +516,6 @@ window.privateOrder=async id=>{
   <br>Payment Txn: ${esc(p.paymentTransactionId||p.transactionId||'—')}`;
  }catch(e){box.textContent='Access error: '+e.message}
 };
-
 function Delivery(){
  $('content').innerHTML=`
  <div class="panel"><h3>Add Delivery Person</h3>
@@ -538,7 +536,6 @@ function Delivery(){
  <div class="field"><label>Delivery Person</label><select id="assignPerson">${data.delivery.map(d=>`<option value="${d.id}">${esc(d.name)} — ${esc(d.phone)}</option>`).join('')}</select></div>
  </div><button class="primary" onclick="assignDelivery()">Assign</button></div>`;
 }
-
 window.addDelivery=async()=>{
  const name=$('dName').value.trim(),phone=$('dPhone').value.trim();
  if(!name||!phone)return alert('Enter name and phone number.');
@@ -549,7 +546,6 @@ window.addDelivery=async()=>{
   await load();Delivery();
  }catch(e){alert(e.message)}
 };
-
 window.editDelivery=async id=>{
  const d=data.delivery.find(x=>x.id===id);
  const name=prompt('Delivery person name',d.name);
@@ -563,13 +559,11 @@ window.editDelivery=async id=>{
   await load();Delivery();
  }catch(e){alert(e.message)}
 };
-
 window.deleteDelivery=async id=>{
  if(!confirm('Delete this delivery person?'))return;
  try{await deleteDoc(doc(db,'deliveryPeople',id));await load();Delivery()}
  catch(e){alert(e.message)}
 };
-
 window.assignDelivery=async()=>{
  const oid=$('assignOrder').value,pid=$('assignPerson').value;
  if(!oid||!pid)return alert('Choose an order and delivery person.');
@@ -582,7 +576,6 @@ window.assignDelivery=async()=>{
   await load();alert('Delivery person assigned.');Delivery();
  }catch(e){alert(e.message)}
 };
-
 function Withdrawals(){
  $('content').innerHTML=`
  <div class="panel"><h3>Seller Withdrawal Requests</h3>
@@ -601,7 +594,6 @@ function Withdrawals(){
  }).join('')||'<tr><td colspan="6" class="empty">No withdrawal requests found.</td></tr>'}</tbody>
  </table></div></div>`;
 }
-
 window.markWithdrawal=async id=>{
  const tx=prompt('Enter payout transaction/reference ID:');
  if(!tx)return;
@@ -613,7 +605,6 @@ window.markWithdrawal=async id=>{
   await load();Withdrawals();
  }catch(e){alert(e.message)}
 };
-
 window.rejectWithdrawal=async id=>{
  const reason=prompt('Reason for rejection:');
  if(!reason)return;
@@ -625,7 +616,6 @@ window.rejectWithdrawal=async id=>{
   await load();Withdrawals();
  }catch(e){alert(e.message)}
 };
-
 function Commission(){
  const done=data.orders.filter(o=>['delivered','completed'].includes(String(o.trackingStatus||o.status||'').toLowerCase()));
  const successful=done.reduce((s,o)=>s+Number(o.total||o.totalAmount||0)*.06,0);
@@ -641,7 +631,6 @@ function Commission(){
  <div class="panel"><h3>Commission Rules</h3>
  <p class="muted">Estimates only, calculated from order totals. Confirm the final accounting policy and authorized adult oversight before collecting or transferring real funds.</p></div>`;
 }
-
 function Users(){
  $('content').innerHTML=`
  <div class="panel"><h3>Registered Users</h3>
@@ -656,7 +645,6 @@ function Users(){
  `).join('')||'<tr><td colspan="5" class="empty">No users found.</td></tr>'}</tbody>
  </table></div></div>`;
 }
-
 function Reviews(){
  const avg=data.reviews.length?
  data.reviews.reduce((s,r)=>s+Number(r.rating||0),0)/data.reviews.length:0;
@@ -678,7 +666,6 @@ function Reviews(){
  `).join('')||'<tr><td colspan="6" class="empty">No reviews found.</td></tr>'}</tbody>
  </table></div></div>`;
 }
-
 async function Chats(){
  $('content').innerHTML='<div class="panel"><h3>Chat Monitoring</h3><p class="muted">Loading conversations...</p></div>';
  try{
@@ -701,13 +688,21 @@ async function Chats(){
   $('content').innerHTML=`<div class="panel">Could not load chats: ${esc(e.message)}. Check chat read permissions.</div>`;
  }
 }
-
 /* REAL-TIME ADMIN NOTIFICATIONS */
 function startNotificationListeners(){
  stopListeners();
+ // Keep the product review queue live so seller submissions appear without manual reload.
+ listeners.push(onSnapshot(collection(db,'products'),snap=>{
+  data.products=snap.docs.map(d=>({id:d.id,...d.data()}));
+  delete loadErrors.products;
+  if(current==='Products')Products();
+ },e=>{
+  loadErrors.products=e.message||'Products read failed';
+  console.warn('Product listener:',e.message);
+  if(current==='Products')Products();
+ }));
  firstOrders=true;firstReviews=true;firstMessages=true;
  seenOrders.clear();seenReviews.clear();seenMessages.clear();
-
  const ordersQ=collection(db,'orders');
  listeners.push(onSnapshot(ordersQ,snap=>{
   if(!firstOrders){
@@ -720,7 +715,6 @@ function startNotificationListeners(){
   snap.docs.forEach(d=>seenOrders.add(d.id));
   firstOrders=false;
  },e=>console.warn('Order notifications:',e.message)));
-
  const reviewsQ=collection(db,'reviews');
  listeners.push(onSnapshot(reviewsQ,snap=>{
   if(!firstReviews){
@@ -733,7 +727,6 @@ function startNotificationListeners(){
   snap.docs.forEach(d=>seenReviews.add(d.id));
   firstReviews=false;
  },e=>console.warn('Review notifications:',e.message)));
-
  const chatsQ=collection(db,'chats');
  listeners.push(onSnapshot(chatsQ,snap=>{
   snap.docChanges().forEach(change=>{
@@ -745,7 +738,6 @@ function startNotificationListeners(){
   firstMessages=false;
  },e=>console.warn('Chat notifications:',e.message)));
 }
-
 document.addEventListener('click',e=>{
  if(!$('notificationPanel').contains(e.target)&&!$('bell').contains(e.target)){
   $('notificationPanel').style.display='none';
