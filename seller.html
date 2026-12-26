@@ -115,6 +115,7 @@ th{background:#f7f9fd}
  </div>
  <div class="box">
   <h3>Shop Status</h3>
+  <p class="muted" style="font-size:12px">Shop status automatically checks every 30 seconds. Other lists update live.</p>
   <p id="shopStatus" class="muted">Loading shop status...</p>
  </div>
  <div class="box">
@@ -307,6 +308,7 @@ function clearListeners(){
 
 function resetSession(){
  clearListeners();
+ if(autoRefreshTimer){clearInterval(autoRefreshTimer);autoRefreshTimer=null;}
  user=null;
  notifications=[];
  unreadCount=0;
@@ -461,14 +463,17 @@ $('profileForm').addEventListener('submit',async e=>{
    },{merge:true});
   }
   const userRef=doc(db,'users',user.uid);
-  await setDoc(userRef,{
+  const userUpdate={
    email:user.email||'',
    role:'seller',
-   roles:['seller'],
-   sellerStatus:'pending'
-  },{merge:true});
+   roles:['seller']
+  };
+  // Do not reset an already approved seller back to pending when editing the shop profile.
+  const publicStatus=publicSnap.exists()?(publicSnap.data().status||'pending'):'pending';
+  if(publicStatus==='pending') userUpdate.sellerStatus='pending';
+  await setDoc(userRef,userUpdate,{merge:true});
   showNotice('Shop profile saved successfully.');
-  loadDashboardStatus();
+  await loadDashboardStatus();
  }catch(error){showNotice(error.message,'error');}
 });
 
@@ -695,6 +700,20 @@ function startListeners(){
  listenChat();
 }
 
+// Firestore onSnapshot listeners keep tables live; this 30-second refresh
+// also rechecks the shop approval/account status without reloading the page.
+let autoRefreshTimer=null;
+async function refreshSellerData(){
+ if(!user?.uid)return;
+ await loadDashboardStatus();
+}
+function startAutoRefresh(){
+ if(autoRefreshTimer)clearInterval(autoRefreshTimer);
+ autoRefreshTimer=setInterval(()=>{
+  refreshSellerData().catch(error=>showNotice('Auto-refresh: '+error.message,'error'));
+ },30000);
+}
+
 onAuthStateChanged(auth,async currentUser=>{
  if(!currentUser){
   resetSession();
@@ -711,6 +730,7 @@ onAuthStateChanged(auth,async currentUser=>{
   await loadProfile();
   await loadDashboardStatus();
   startListeners();
+  startAutoRefresh();
  }catch(error){
   showNotice(error.message,'error');
  }
