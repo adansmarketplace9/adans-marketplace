@@ -515,14 +515,16 @@ function listenProducts(){
  },err=>showNotice('Products: '+err.message,'error')));
 }
 
+const docsOrderCache=new Map();
 function listenOrders(){
- const q=query(collection(db,'orders'),where('sellerIds','array-contains',user.uid));
+ const q=query(collection(db,'sellerOrders'),where('sellerId','==',user.uid));
  unsubs.push(onSnapshot(q,snap=>{
   const docs=snap.docs;
+  docsOrderCache.clear();docs.forEach(d=>docsOrderCache.set(d.id,d.data()));
   $('statOrders').textContent=docs.length;
   const delivered=docs.filter(d=>(d.data().trackingStatus||'').toLowerCase()==='delivered');
   $('statDelivered').textContent=delivered.length;
-  const total=delivered.reduce((sum,d)=>sum+Number(d.data().sellerTotals?.[user.uid]??d.data().total??0),0);
+  const total=delivered.reduce((sum,d)=>sum+Number(d.data().sellerTotal??0),0);
   $('statEarnings').textContent=money(total);
   $('earningTotal').textContent=money(total);
   $('earningOrders').textContent=delivered.length;
@@ -530,9 +532,9 @@ function listenOrders(){
   $('ordersTable').innerHTML=docs.length?docs.map(d=>{
    const o=d.data();
    return `<tr>
-    <td>${safe(d.id.slice(0,9))}</td>
-    <td>${safe(o.customerName||o.buyerName||o.buyerEmail||'Customer')}</td>
-    <td>${money(o.sellerTotals?.[user.uid]??o.total??0)}</td>
+    <td>${safe((o.orderId||d.id).slice(0,9))}</td>
+    <td>Buyer order</td>
+    <td>${money(o.sellerTotal||0)}<br><small>${(o.items||[]).map(i=>safe(i.name||i.productName||'Product')+' × '+Number(i.qty||1)).join('<br>')}</small></td>
     <td><span class="badge">${safe(o.sellerDecision||'Pending')}</span></td>
     <td>${safe(o.trackingStatus||'Pending')}</td>
     <td><div class="row-actions">
@@ -564,11 +566,9 @@ $('ordersTable').addEventListener('click',async e=>{
  const button=e.target.closest('button[data-order]');
  if(!button||!user?.uid)return;
  try{
-  await updateDoc(doc(db,'orders',button.dataset.order),{
-   sellerDecision:button.dataset.decision,
-   sellerDecisionAt:serverTimestamp(),
-   trackingStatus:button.dataset.decision==='Accepted'?'Processing':'Cancelled'
-  });
+  const sellerOrder=docsOrderCache.get(button.dataset.order);
+  await updateDoc(doc(db,'sellerOrders',button.dataset.order),{sellerDecision:button.dataset.decision,sellerDecisionAt:serverTimestamp(),trackingStatus:button.dataset.decision==='Accepted'?'Processing':'Cancelled',updatedAt:serverTimestamp()});
+  if(sellerOrder?.orderId){await updateDoc(doc(db,'orders',sellerOrder.orderId),{sellerDecision:button.dataset.decision,sellerDecisionAt:serverTimestamp(),trackingStatus:button.dataset.decision==='Accepted'?'Processing':'Cancelled'});}
   showNotice('Order updated.');
  }catch(error){showNotice(error.message,'error');}
 });
@@ -630,8 +630,22 @@ $('withdrawForm').addEventListener('submit',async e=>{
  }catch(error){showNotice(error.message,'error');}
 });
 
-function listenChat(){
+async function listenChat(){
  const chatId=user.uid+'_admin';
+ const chatRef=doc(db,'chats',chatId);
+ // Create the parent conversation first so Admin Chat Monitoring can discover it.
+ const chatSnap=await getDoc(chatRef);
+ if(!chatSnap.exists()){
+  await setDoc(chatRef,{
+   participants:[user.uid,ADMIN_UID],
+   sellerId:user.uid,
+   sellerEmail:user.email||'',
+   sellerName:user.displayName||'Seller',
+   chatType:'seller_admin',
+   createdAt:serverTimestamp(),
+   updatedAt:serverTimestamp()
+  });
+ }
  const messagesRef=collection(db,'chats',chatId,'messages');
  unsubs.push(onSnapshot(messagesRef,snap=>{
   const docs=snap.docs.sort((a,b)=>{
@@ -671,11 +685,27 @@ $('chatForm').addEventListener('submit',async e=>{
  const textValue=$('chatText').value.trim();
  if(!textValue)return;
  try{
-  await addDoc(collection(db,'chats',user.uid+'_admin','messages'),{
+  const chatId=user.uid+'_admin';
+  const chatRef=doc(db,'chats',chatId);
+  const chatSnap=await getDoc(chatRef);
+  if(!chatSnap.exists()){
+   await setDoc(chatRef,{
+    participants:[user.uid,ADMIN_UID],
+    sellerId:user.uid,
+    sellerEmail:user.email||'',
+    sellerName:user.displayName||'Seller',
+    chatType:'seller_admin',
+    createdAt:serverTimestamp(),
+    updatedAt:serverTimestamp()
+   });
+  }
+  await addDoc(collection(db,'chats',chatId,'messages'),{
    senderId:user.uid,
+   senderName:user.displayName||'Seller',
    text:textValue,
    createdAt:serverTimestamp()
   });
+  await updateDoc(chatRef,{updatedAt:serverTimestamp()});
   $('chatText').value='';
  }catch(error){showNotice(error.message,'error');}
 });

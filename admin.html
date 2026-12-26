@@ -454,7 +454,7 @@ function Orders(){
  <div class="panel"><h3>Central Orders & Tracking</h3>
  <p class="muted">Private buyer details are retrieved separately for the admin view.</p>
  <div class="tablewrap"><table>
- <thead><tr><th>Order</th><th>Buyer</th><th>Seller</th><th>Items</th><th>Total</th><th>Seller Decision</th><th>Admin Decision</th><th>Tracking</th><th>Private Details</th></tr></thead>
+ <thead><tr><th>Order</th><th>Buyer</th><th>Seller</th><th>Items</th><th>Total</th><th>Seller Decision</th><th>Admin Decision</th><th>Tracking</th><th>Buyer & Delivery Address</th></tr></thead>
  <tbody>${data.orders.map(o=>`
  <tr><td>${esc(o.id)}</td>
  <td>${esc(data.private[o.id]?.buyerName||o.buyerName||o.buyerId)}</td>
@@ -467,7 +467,7 @@ function Orders(){
  <button class="action primary" onclick="saveTracking('${o.id}')">Save</button>
  <button class="action green" onclick="adminDecision('${o.id}','approved')">Approve</button>
  <button class="action red" onclick="adminDecision('${o.id}','rejected')">Reject</button></td>
- <td><button class="action soft" onclick="privateOrder('${o.id}')">View Address</button><div id="private_${o.id}" class="muted"></div></td></tr>
+ <td><b>${esc(data.private[o.id]?.buyerName||'—')}</b><br>${esc(data.private[o.id]?.buyerPhone||'—')}<br>${esc(data.private[o.id]?.city||'')}<br><span class="muted">${esc(data.private[o.id]?.deliveryAddress||'Address unavailable')}</span><br><button class="action soft" onclick="privateOrder('${o.id}')">View Full Details</button><div id="private_${o.id}" class="muted"></div></td></tr>
  `).join('')||'<tr><td colspan="9" class="empty">No central orders found.</td></tr>'}</tbody>
  </table></div></div>`;
 }
