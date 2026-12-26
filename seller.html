@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adan's Marketplace | Seller Center</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fc;color:#17213c}
+button,input,select,textarea{font:inherit}
+button{border:0;cursor:pointer;border-radius:9px;padding:11px 15px}
+.primary{background:#315bff;color:white}
+.danger{background:#ffe8e8;color:#b42318}
+.success{background:#e5f8ed;color:#087443}
+.muted{color:#71809e}
+header{height:66px;background:#101b3d;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:5}
+header strong{font-size:20px}
+.header-right{display:flex;gap:12px;align-items:center}
+#bell{background:#26375f;color:white;position:relative;font-size:19px}
+#unread{position:absolute;top:-7px;right:-7px;background:#ff4545;color:white;border-radius:20px;font-size:11px;padding:3px 6px}
+.layout{display:flex;min-height:calc(100vh - 66px)}
+aside{width:220px;background:white;border-right:1px solid #e5eaf3;padding:18px 12px}
+.nav{display:block;width:100%;text-align:left;background:transparent;color:#43516f;margin:4px 0;padding:13px}
+.nav.active,.nav:hover{background:#edf1ff;color:#315bff}
+main{flex:1;padding:25px;min-width:0}
+.page{display:none}.page.active{display:block}
+h2{margin:0 0 20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px;margin-bottom:22px}
+.card,.box{background:white;border:1px solid #e6ebf3;border-radius:14px;padding:18px;margin-bottom:16px}
+.card small{color:#71809e}.card h2{margin:12px 0 0;font-size:27px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+label{display:block;font-size:13px;font-weight:bold;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #dce3ef;border-radius:8px;background:white;color:#17213c}
+textarea{min-height:90px;resize:vertical}
+.form-actions{margin-top:15px}
+table{width:100%;border-collapse:collapse;min-width:600px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #edf0f5;font-size:13px}
+th{background:#f7f9fd}
+.table-wrap{overflow:auto}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;background:#edf1ff;color:#315bff;font-size:12px}
+.row-actions{display:flex;gap:7px;flex-wrap:wrap}
+.row-actions button{padding:7px 10px;font-size:12px}
+#loginScreen{max-width:430px;margin:8vh auto;background:white;padding:30px;border-radius:18px;box-shadow:0 12px 40px #18284b16}
+#loginScreen h1{margin-top:0}
+#app{display:none}
+#notice{padding:12px;border-radius:9px;margin-bottom:15px;display:none}
+#notice.error{display:block;background:#ffe9e9;color:#a32222}
+#notice.ok{display:block;background:#e4f8ed;color:#087443}
+#notificationPanel{display:none;position:fixed;right:18px;top:75px;width:min(370px,calc(100vw - 36px));max-height:75vh;overflow:auto;background:white;border:1px solid #e5eaf3;border-radius:14px;box-shadow:0 15px 40px #101b3d30;z-index:20;padding:14px}
+.notification{padding:12px;border-bottom:1px solid #edf0f5}
+.notification:last-child{border-bottom:0}
+.notification strong{display:block;margin-bottom:5px}
+.notification small{color:#71809e}
+#loginMessage{color:#b42318;margin-top:12px}
+.empty{text-align:center;color:#71809e;padding:25px}
+@media(max-width:720px){
+ .layout{display:block}
+ aside{width:100%;display:flex;overflow:auto;padding:8px}
+ .nav{width:auto;white-space:nowrap;margin:0 3px}
+ main{padding:15px}
+ header{padding:0 12px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <strong>Adan's Marketplace <span style="font-size:12px;color:#aebcf2">SELLER</span></strong>
+ <div class="header-right">
+  <button id="bell" onclick="toggleNotifications()">♢ <span id="unread">0</span></button>
+  <span id="sellerEmail" style="font-size:12px"></span>
+  <button onclick="logout()" style="background:#26375f;color:white">Logout</button>
+ </div>
+</header>
+
+<div id="notificationPanel">
+ <div style="display:flex;justify-content:space-between;align-items:center">
+  <strong>Notifications</strong>
+  <button onclick="markAllRead()" class="success">Mark all read</button>
+ </div>
+ <div id="notificationList"></div>
+</div>
+
+<div id="loginScreen">
+ <h1>Seller Login</h1>
+ <p class="muted">Sign in with your Google account to open Seller Center.</p>
+ <button class="primary" style="width:100%" onclick="loginGoogle()">Continue with Google</button>
+ <div id="loginMessage"></div>
+</div>
+
+<div id="app">
+<div class="layout">
+<aside>
+ <button class="nav active" onclick="showPage('dashboard',this)">Dashboard</button>
+ <button class="nav" onclick="showPage('profile',this)">Shop Profile</button>
+ <button class="nav" onclick="showPage('addProduct',this)">Add Product</button>
+ <button class="nav" onclick="showPage('products',this)">My Products</button>
+ <button class="nav" onclick="showPage('orders',this)">Orders</button>
+ <button class="nav" onclick="showPage('reviews',this)">Reviews</button>
+ <button class="nav" onclick="showPage('earnings',this)">Earnings</button>
+ <button class="nav" onclick="showPage('withdrawals',this)">Withdrawals</button>
+ <button class="nav" onclick="showPage('chat',this)">Chat to Admin</button>
+</aside>
+
+<main>
+<div id="notice"></div>
+
+<section class="page active" id="dashboard">
+ <h2>Seller Dashboard</h2>
+ <div class="cards">
+  <div class="card"><small>Total Products</small><h2 id="statProducts">0</h2></div>
+  <div class="card"><small>Total Orders</small><h2 id="statOrders">0</h2></div>
+  <div class="card"><small>Delivered Orders</small><h2 id="statDelivered">0</h2></div>
+  <div class="card"><small>Total Earnings</small><h2 id="statEarnings">Rs 0</h2></div>
+ </div>
+ <div class="box">
+  <h3>Shop Status</h3>
+  <p id="shopStatus" class="muted">Loading shop status...</p>
+ </div>
+ <div class="box">
+  <h3>Recent Orders</h3>
+  <div id="recentOrders" class="empty">No orders yet.</div>
+ </div>
+</section>
+
+<section class="page" id="profile">
+ <h2>Shop Profile</h2>
+ <div class="box">
+  <form id="profileForm">
+   <div class="grid">
+    <div><label>Shop Name</label><input id="shopName" required></div>
+    <div><label>Owner Name</label><input id="ownerName" required></div>
+    <div><label>Phone Number</label><input id="shopPhone" required></div>
+    <div><label>Shop Logo URL</label><input id="logoUrl" placeholder="https://..."></div>
+    <div><label>Account Holder</label><input id="accountHolder"></div>
+    <div><label>Payment Method</label>
+     <select id="paymentMethod">
+      <option value="">Select payment method</option>
+      <option>Bank Transfer</option><option>Easypaisa</option><option>JazzCash</option>
+     </select>
+    </div>
+    <div><label>IBAN / Account Number</label><input id="iban"></div>
+    <div><label>Easypaisa Number</label><input id="easypaisa"></div>
+   </div>
+   <div class="form-actions"><button class="primary">Save Shop Profile</button></div>
+  </form>
+ </div>
+</section>
+
+<section class="page" id="addProduct">
+ <h2>Add Product</h2>
+ <div class="box">
+  <form id="productForm">
+   <div class="grid">
+    <div><label>Product Name</label><input id="productName" required></div>
+    <div><label>Category</label><input id="productCategory" required></div>
+    <div><label>Price (Rs)</label><input id="productPrice" type="number" min="1" required></div>
+    <div><label>Stock Quantity</label><input id="productStock" type="number" min="0" required></div>
+    <div><label>Product Image URL</label><input id="productImage" placeholder="https://..."></div>
+   </div>
+   <label>Description</label><textarea id="productDescription"></textarea>
+   <div class="form-actions"><button class="primary">Submit Product</button></div>
+  </form>
+  <p class="muted">New products are submitted for admin approval.</p>
+ </div>
+</section>
+
+<section class="page" id="products">
+ <h2>My Products</h2>
+ <div class="box table-wrap">
+  <table><thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th></tr></thead>
+  <tbody id="productsTable"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table>
+ </div>
+</section>
+
+<section class="page" id="orders">
+ <h2>Orders</h2>
+ <div class="box table-wrap">
+  <table><thead><tr><th>Order ID</th><th>Customer</th><th>Total</th><th>Decision</th><th>Tracking</th><th>Actions</th></tr></thead>
+  <tbody id="ordersTable"><tr><td colspan="6" class="empty">Loading...</td></tr></tbody></table>
+ </div>
+</section>
+
+<section class="page" id="reviews">
+ <h2>Customer Reviews</h2>
+ <div class="cards">
+  <div class="card"><small>Average Rating</small><h2 id="averageRating">0.0 ★</h2></div>
+  <div class="card"><small>Total Reviews</small><h2 id="reviewCount">0</h2></div>
+ </div>
+ <div class="box table-wrap">
+  <table><thead><tr><th>Product</th><th>Customer</th><th>Rating</th><th>Review</th><th>Date</th></tr></thead>
+  <tbody id="reviewsTable"><tr><td colspan="5" class="empty">Loading...</td></tr></tbody></table>
+ </div>
+</section>
+
+<section class="page" id="earnings">
+ <h2>Earnings</h2>
+ <div class="cards">
+  <div class="card"><small>Delivered Sales</small><h2 id="earningTotal">Rs 0</h2></div>
+  <div class="card"><small>Delivered Orders</small><h2 id="earningOrders">0</h2></div>
+ </div>
+ <div class="box"><p class="muted">Earnings are calculated from delivered orders visible to this seller.</p></div>
+</section>
+
+<section class="page" id="withdrawals">
+ <h2>Withdrawals</h2>
+ <div class="box">
+  <form id="withdrawForm">
+   <label>Amount (Rs)</label><input id="withdrawAmount" type="number" min="1" required>
+   <label>Payment Method</label>
+   <select id="withdrawMethod" required><option value="">Select method</option><option>Bank Transfer</option><option>Easypaisa</option><option>JazzCash</option></select>
+   <div class="form-actions"><button class="primary">Request Withdrawal</button></div>
+  </form>
+ </div>
+ <div class="box table-wrap">
+  <table><thead><tr><th>Amount</th><th>Method</th><th>Status</th><th>Date</th></tr></thead>
+  <tbody id="withdrawalsTable"><tr><td colspan="4" class="empty">Loading...</td></tr></tbody></table>
+ </div>
+</section>
+
+<section class="page" id="chat">
+ <h2>Chat to Admin</h2>
+ <div class="box">
+  <div id="chatMessages" style="height:300px;overflow:auto;margin-bottom:15px">
+   <div class="empty">Loading messages...</div>
+  </div>
+  <form id="chatForm">
+   <label>Message</label><textarea id="chatText" required placeholder="Write a message to admin..."></textarea>
+   <div class="form-actions"><button class="primary">Send Message</button></div>
+  </form>
+ </div>
+</section>
+
+</main>
+</div>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}
+ from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+ getFirestore,doc,getDoc,setDoc,addDoc,collection,query,where,
+ onSnapshot,serverTimestamp,updateDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={
+ apiKey:"AIzaSyA-J6Y9kYKsUkAjdgYtWjfw4iWlB1VNv98",
+  authDomain: "adan-s-marketplace.firebaseapp.com",
+  projectId: "adan-s-marketplace",
+  storageBucket: "adan-s-marketplace.firebasestorage.app",
+  messagingSenderId: "173210243617",
+  appId: "1:173210243617:web:0da5165c5cd7f0ed784960",
+  measurementId: "G-3KMG8SD614"
+};
+
+const ADMIN_UID='XjF9qI5i2VcCytmg1Nqjs1Gd9Tj2';
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const provider=new GoogleAuthProvider();
+
+let user=null;
+let unsubs=[];
+let seenOrders=new Set(),seenReviews=new Set(),seenMessages=new Set();
+let firstOrders=true,firstReviews=true,firstMessages=true;
+let notifications=[];
+let unreadCount=0;
+let audioContext=null;
+
+const $=id=>document.getElementById(id);
+const safe=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=value=>'Rs '+Number(value||0).toLocaleString('en-PK');
+
+function showNotice(message,type='ok'){
+ $('notice').textContent=message;
+ $('notice').className=type;
+ setTimeout(()=>{$('notice').style.display='none';},4500);
+ $('notice').style.display='block';
+}
+function showLoginError(message){$('loginMessage').textContent=message;}
+
+window.loginGoogle=async()=>{
+ try{
+  showLoginError('');
+  await signInWithPopup(auth,provider);
+ }catch(error){
+  showLoginError(error.message);
+ }
+};
+
+window.logout=async()=>{
+ try{await signOut(auth);}catch(e){console.error(e);}
+};
+
+window.showPage=(page,button)=>{
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.querySelectorAll('.nav').forEach(b=>b.classList.remove('active'));
+ $(page).classList.add('active');
+ if(button)button.classList.add('active');
+};
+
+function clearListeners(){
+ unsubs.forEach(fn=>{try{fn();}catch(e){}});
+ unsubs=[];
+}
+
+function resetSession(){
+ clearListeners();
+ user=null;
+ notifications=[];
+ unreadCount=0;
+ seenOrders.clear();seenReviews.clear();seenMessages.clear();
+ firstOrders=true;firstReviews=true;firstMessages=true;
+ $('app').style.display='none';
+ $('loginScreen').style.display='block';
+ $('sellerEmail').textContent='';
+ renderNotifications();
+}
+
+function beep(){
+ try{
+  if(!audioContext)audioContext=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioContext.state==='suspended')audioContext.resume();
+  const now=audioContext.currentTime;
+  [0,0.22].forEach((delay,index)=>{
+   const osc=audioContext.createOscillator();
+   const gain=audioContext.createGain();
+   osc.type='sine';
+   osc.frequency.value=index===0?880:1175;
+   gain.gain.setValueAtTime(0.0001,now+delay);
+   gain.gain.exponentialRampToValueAtTime(0.18,now+delay+0.02);
+   gain.gain.exponentialRampToValueAtTime(0.0001,now+delay+0.16);
+   osc.connect(gain);gain.connect(audioContext.destination);
+   osc.start(now+delay);osc.stop(now+delay+0.18);
+  });
+ }catch(e){console.warn('Notification sound unavailable',e);}
+}
+
+function addNotification(title,message,id,type){
+ if(!user)return;
+ const key='seller_'+user.uid+'_notifications';
+ const item={id:String(id),title,message,time:Date.now(),type,read:false};
+ if(notifications.some(n=>n.type===type&&n.id===item.id))return;
+ notifications.unshift(item);
+ notifications=notifications.slice(0,80);
+ unreadCount++;
+ try{localStorage.setItem(key,JSON.stringify(notifications));}catch(e){}
+ renderNotifications();
+ beep();
+}
+
+function loadLocalNotifications(){
+ try{
+  const saved=JSON.parse(localStorage.getItem('seller_'+user.uid+'_notifications')||'[]');
+  notifications=Array.isArray(saved)?saved:[];
+  unreadCount=notifications.filter(n=>!n.read).length;
+ }catch(e){notifications=[];unreadCount=0;}
+ renderNotifications();
+}
+
+function renderNotifications(){
+ $('unread').textContent=unreadCount>99?'99+':unreadCount;
+ $('notificationList').innerHTML=notifications.length?notifications.map(n=>`
+ <div class="notification">
+  <strong>${safe(n.title)}</strong>
+  <div>${safe(n.message)}</div>
+  <small>${new Date(n.time).toLocaleString()}</small>
+ </div>`).join(''):'<div class="empty">No notifications yet.</div>';
+}
+
+window.toggleNotifications=()=>{
+ const panel=$('notificationPanel');
+ panel.style.display=panel.style.display==='block'?'none':'block';
+};
+
+window.markAllRead=()=>{
+ notifications=notifications.map(n=>({...n,read:true}));
+ unreadCount=0;
+ if(user)localStorage.setItem('seller_'+user.uid+'_notifications',JSON.stringify(notifications));
+ renderNotifications();
+};
+
+async function ensureUser(currentUser){
+ const ref=doc(db,'users',currentUser.uid);
+ const snap=await getDoc(ref);
+ if(!snap.exists()){
+  await setDoc(ref,{
+   uid:currentUser.uid,
+   email:currentUser.email||'',
+   name:currentUser.displayName||'',
+   role:'seller',
+   roles:['seller'],
+   sellerStatus:'not_registered',
+   createdAt:serverTimestamp()
+  });
+ }else{
+  const data=snap.data();
+  const roles=Array.isArray(data.roles)?data.roles:['seller'];
+  if(!roles.includes('seller')){
+   roles.push('seller');
+   await updateDoc(ref,{roles});
+  }
+ }
+}
+
+async function loadProfile(){
+ const snap=await getDoc(doc(db,'sellerPrivate',user.uid));
+ if(!snap.exists())return;
+ const d=snap.data();
+ $('shopName').value=d.shopName||'';
+ $('ownerName').value=d.ownerName||'';
+ $('shopPhone').value=d.phone||'';
+ $('logoUrl').value=d.logoUrl||'';
+ $('accountHolder').value=d.accountHolder||'';
+ $('paymentMethod').value=d.paymentMethod||'';
+ $('iban').value=d.iban||'';
+ $('easypaisa').value=d.easypaisa||'';
+}
+
+$('profileForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!user?.uid)return;
+ try{
+  const ref=doc(db,'sellerPrivate',user.uid);
+  const existing=await getDoc(ref);
+  const data={
+   sellerId:user.uid,
+   shopName:$('shopName').value.trim(),
+   ownerName:$('ownerName').value.trim(),
+   phone:$('shopPhone').value.trim(),
+   logoUrl:$('logoUrl').value.trim(),
+   accountHolder:$('accountHolder').value.trim(),
+   paymentMethod:$('paymentMethod').value,
+   iban:$('iban').value.trim(),
+   easypaisa:$('easypaisa').value.trim(),
+   updatedAt:serverTimestamp()
+  };
+  await setDoc(ref,data,{merge:true});
+  const publicRef=doc(db,'sellerPublic',user.uid);
+  const publicSnap=await getDoc(publicRef);
+  if(!publicSnap.exists()){
+   await setDoc(publicRef,{
+    sellerId:user.uid,
+    shopName:data.shopName,
+    ownerName:data.ownerName,
+    logoUrl:data.logoUrl,
+    status:'pending',
+    accountStatus:'active',
+    updatedAt:serverTimestamp()
+   });
+  }else{
+   const old=publicSnap.data();
+   await setDoc(publicRef,{
+    shopName:data.shopName,
+    ownerName:data.ownerName,
+    logoUrl:data.logoUrl,
+    status:old.status,
+    accountStatus:old.accountStatus,
+    updatedAt:serverTimestamp()
+   },{merge:true});
+  }
+  const userRef=doc(db,'users',user.uid);
+  await setDoc(userRef,{
+   email:user.email||'',
+   role:'seller',
+   roles:['seller'],
+   sellerStatus:'pending'
+  },{merge:true});
+  showNotice('Shop profile saved successfully.');
+  loadDashboardStatus();
+ }catch(error){showNotice(error.message,'error');}
+});
+
+$('productForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!user?.uid)return;
+ try{
+  const profile=await getDoc(doc(db,'sellerPublic',user.uid));
+  if(!profile.exists()||profile.data().status!=='approved'){
+   showNotice('Your shop must be approved by admin before adding products.','error');
+   return;
+  }
+  await addDoc(collection(db,'products'),{
+   sellerId:user.uid,
+   sellerName:profile.data().shopName||'',
+   name:$('productName').value.trim(),
+   category:$('productCategory').value.trim(),
+   price:Number($('productPrice').value),
+   stock:Number($('productStock').value),
+   image:$('productImage').value.trim(),
+   description:$('productDescription').value.trim(),
+   status:'pending',
+   createdAt:serverTimestamp()
+  });
+  $('productForm').reset();
+  showNotice('Product submitted for admin approval.');
+ }catch(error){showNotice(error.message,'error');}
+});
+
+function listenProducts(){
+ const q=query(collection(db,'products'),where('sellerId','==',user.uid));
+ unsubs.push(onSnapshot(q,snap=>{
+  $('statProducts').textContent=snap.size;
+  $('productsTable').innerHTML=snap.empty?'<tr><td colspan="5" class="empty">No products yet.</td></tr>':
+   snap.docs.map(d=>{
+    const p=d.data();
+    return `<tr><td>${safe(p.name)}</td><td>${safe(p.category)}</td><td>${money(p.price)}</td><td>${safe(p.stock)}</td><td><span class="badge">${safe(p.status||'pending')}</span></td></tr>`;
+   }).join('');
+ },err=>showNotice('Products: '+err.message,'error')));
+}
+
+function listenOrders(){
+ const q=query(collection(db,'orders'),where('sellerIds','array-contains',user.uid));
+ unsubs.push(onSnapshot(q,snap=>{
+  const docs=snap.docs;
+  $('statOrders').textContent=docs.length;
+  const delivered=docs.filter(d=>(d.data().trackingStatus||'').toLowerCase()==='delivered');
+  $('statDelivered').textContent=delivered.length;
+  const total=delivered.reduce((sum,d)=>sum+Number(d.data().sellerTotals?.[user.uid]??d.data().total??0),0);
+  $('statEarnings').textContent=money(total);
+  $('earningTotal').textContent=money(total);
+  $('earningOrders').textContent=delivered.length;
+
+  $('ordersTable').innerHTML=docs.length?docs.map(d=>{
+   const o=d.data();
+   return `<tr>
+    <td>${safe(d.id.slice(0,9))}</td>
+    <td>${safe(o.customerName||o.buyerName||o.buyerEmail||'Customer')}</td>
+    <td>${money(o.sellerTotals?.[user.uid]??o.total??0)}</td>
+    <td><span class="badge">${safe(o.sellerDecision||'Pending')}</span></td>
+    <td>${safe(o.trackingStatus||'Pending')}</td>
+    <td><div class="row-actions">
+     <button class="success" data-order="${safe(d.id)}" data-decision="Accepted">Accept</button>
+     <button class="danger" data-order="${safe(d.id)}" data-decision="Rejected">Reject</button>
+    </div></td>
+   </tr>`;
+  }).join(''):'<tr><td colspan="6" class="empty">No orders found.</td></tr>';
+
+  $('recentOrders').innerHTML=docs.length?docs.slice(0,5).map(d=>{
+   const o=d.data();
+   return `<p>Order <b>${safe(d.id.slice(0,9))}</b> — ${safe(o.trackingStatus||'Pending')}</p>`;
+  }).join(''):'No orders yet.';
+
+  if(!firstOrders){
+   snap.docChanges().forEach(change=>{
+    if(change.type==='added'&&!seenOrders.has(change.doc.id)){
+     const o=change.doc.data();
+     addNotification('New Order','You received a new order.',change.doc.id,'order');
+    }
+   });
+  }
+  docs.forEach(d=>seenOrders.add(d.id));
+  firstOrders=false;
+ },err=>showNotice('Orders: '+err.message,'error')));
+}
+
+$('ordersTable').addEventListener('click',async e=>{
+ const button=e.target.closest('button[data-order]');
+ if(!button||!user?.uid)return;
+ try{
+  await updateDoc(doc(db,'orders',button.dataset.order),{
+   sellerDecision:button.dataset.decision,
+   sellerDecisionAt:serverTimestamp(),
+   trackingStatus:button.dataset.decision==='Accepted'?'Processing':'Cancelled'
+  });
+  showNotice('Order updated.');
+ }catch(error){showNotice(error.message,'error');}
+});
+
+function listenReviews(){
+ const q=query(collection(db,'reviews'),where('sellerId','==',user.uid));
+ unsubs.push(onSnapshot(q,snap=>{
+  const docs=snap.docs;
+  $('reviewCount').textContent=docs.length;
+  const avg=docs.length?docs.reduce((s,d)=>s+Number(d.data().rating||0),0)/docs.length:0;
+  $('averageRating').textContent=avg.toFixed(1)+' ★';
+  $('reviewsTable').innerHTML=docs.length?docs.map(d=>{
+   const r=d.data();
+   return `<tr><td>${safe(r.productName||r.productId||'Product')}</td>
+    <td>${safe(r.buyerName||r.buyerEmail||'Customer')}</td>
+    <td>${'★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}</td>
+    <td>${safe(r.text||r.comment||'')}</td>
+    <td>${r.createdAt?.toDate?r.createdAt.toDate().toLocaleDateString():'-'}</td></tr>`;
+  }).join(''):'<tr><td colspan="5" class="empty">No reviews yet.</td></tr>';
+
+  if(!firstReviews){
+   snap.docChanges().forEach(change=>{
+    if(change.type==='added'&&!seenReviews.has(change.doc.id)){
+     addNotification('New Review','A customer submitted a review.',change.doc.id,'review');
+    }
+   });
+  }
+  docs.forEach(d=>seenReviews.add(d.id));
+  firstReviews=false;
+ },err=>showNotice('Reviews: '+err.message,'error')));
+}
+
+function listenWithdrawals(){
+ const q=query(collection(db,'withdrawals'),where('sellerId','==',user.uid));
+ unsubs.push(onSnapshot(q,snap=>{
+  $('withdrawalsTable').innerHTML=snap.empty?'<tr><td colspan="4" class="empty">No withdrawal requests.</td></tr>':
+   snap.docs.map(d=>{
+    const w=d.data();
+    return `<tr><td>${money(w.amount)}</td><td>${safe(w.paymentMethod||w.method||'-')}</td><td>${safe(w.status||'pending')}</td><td>${w.createdAt?.toDate?w.createdAt.toDate().toLocaleDateString():'-'}</td></tr>`;
+   }).join('');
+ },err=>showNotice('Withdrawals: '+err.message,'error')));
+}
+
+$('withdrawForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!user?.uid)return;
+ try{
+  const amount=Number($('withdrawAmount').value);
+  if(amount<=0)throw new Error('Enter a valid amount.');
+  await addDoc(collection(db,'withdrawals'),{
+   sellerId:user.uid,
+   amount,
+   paymentMethod:$('withdrawMethod').value,
+   status:'pending',
+   createdAt:serverTimestamp()
+  });
+  $('withdrawForm').reset();
+  showNotice('Withdrawal request submitted.');
+ }catch(error){showNotice(error.message,'error');}
+});
+
+function listenChat(){
+ const chatId=user.uid+'_admin';
+ const messagesRef=collection(db,'chats',chatId,'messages');
+ unsubs.push(onSnapshot(messagesRef,snap=>{
+  const docs=snap.docs.sort((a,b)=>{
+   const at=a.data().createdAt?.toMillis?.()||0;
+   const bt=b.data().createdAt?.toMillis?.()||0;
+   return at-bt;
+  });
+  $('chatMessages').innerHTML=docs.length?docs.map(d=>{
+   const m=d.data();
+   const own=m.senderId===user.uid;
+   return `<div style="margin:9px 0;text-align:${own?'right':'left'}">
+    <span style="display:inline-block;background:${own?'#e9efff':'#f0f2f6'};padding:10px 13px;border-radius:12px;max-width:85%">
+    ${safe(m.text||m.message||'')}
+    </span><br><small class="muted">${own?'You':'Admin'} · ${m.createdAt?.toDate?m.createdAt.toDate().toLocaleString():''}</small>
+   </div>`;
+  }).join(''):'<div class="empty">No messages yet.</div>';
+  $('chatMessages').scrollTop=$('chatMessages').scrollHeight;
+
+  if(!firstMessages){
+   snap.docChanges().forEach(change=>{
+    if(change.type==='added'&&!seenMessages.has(change.doc.id)){
+     const m=change.doc.data();
+     if(m.senderId!==user.uid){
+      addNotification('Admin Message','You received a new message from admin.',change.doc.id,'message');
+     }
+    }
+   });
+  }
+  docs.forEach(d=>seenMessages.add(d.id));
+  firstMessages=false;
+ },err=>showNotice('Chat: '+err.message,'error')));
+}
+
+$('chatForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!user?.uid)return;
+ const textValue=$('chatText').value.trim();
+ if(!textValue)return;
+ try{
+  await addDoc(collection(db,'chats',user.uid+'_admin','messages'),{
+   senderId:user.uid,
+   text:textValue,
+   createdAt:serverTimestamp()
+  });
+  $('chatText').value='';
+ }catch(error){showNotice(error.message,'error');}
+});
+
+async function loadDashboardStatus(){
+ try{
+  const snap=await getDoc(doc(db,'sellerPublic',user.uid));
+  if(!snap.exists()){
+   $('shopStatus').textContent='Shop profile not submitted yet.';
+   return;
+  }
+  const d=snap.data();
+  $('shopStatus').textContent='Shop approval: '+(d.status||'pending')+' | Account: '+(d.accountStatus||'active');
+ }catch(error){$('shopStatus').textContent=error.message;}
+}
+
+function startListeners(){
+ listenProducts();
+ listenOrders();
+ listenReviews();
+ listenWithdrawals();
+ listenChat();
+}
+
+onAuthStateChanged(auth,async currentUser=>{
+ if(!currentUser){
+  resetSession();
+  return;
+ }
+ user=currentUser;
+ $('loginScreen').style.display='none';
+ $('app').style.display='block';
+ $('sellerEmail').textContent=currentUser.email||'Seller';
+ try{
+  await ensureUser(currentUser);
+  if(!user||user.uid!==currentUser.uid)return;
+  loadLocalNotifications();
+  await loadProfile();
+  await loadDashboardStatus();
+  startListeners();
+ }catch(error){
+  showNotice(error.message,'error');
+ }
+});
+
+document.addEventListener('click',e=>{
+ if(!$('notificationPanel').contains(e.target)&&!$('bell').contains(e.target)){
+  $('notificationPanel').style.display='none';
+ }
+});
+</script>
+</body>
+</html>

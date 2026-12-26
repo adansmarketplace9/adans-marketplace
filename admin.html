@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adan's Marketplace | Admin Control</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6fc;color:#17213c}
+button,input,select,textarea{font:inherit}
+button{border:0;border-radius:9px;padding:10px 13px;font-weight:bold;cursor:pointer}
+.hidden{display:none!important}
+.login{max-width:430px;margin:9vh auto;background:white;padding:34px;border-radius:20px;box-shadow:0 15px 45px #14234a18;text-align:center}
+.logo{font-weight:900;color:#315bff;letter-spacing:1px}
+.muted{color:#7c879d;font-size:13px;line-height:1.6}
+.primary{background:#315bff;color:white}
+.dark{background:#101b3d;color:white}
+.green{background:#dcf8e9;color:#087b45}
+.red{background:#ffe5e5;color:#b42323}
+.soft{background:#edf1fa;color:#34415f}
+.layout{display:flex;min-height:100vh}
+.side{width:245px;background:#101b3d;color:white;padding:20px 14px;flex-shrink:0}
+.brand{font-size:20px;font-weight:900;color:#72d9ff;padding:8px 10px 22px}
+.brand small{display:block;font-size:10px;color:#a9b8df;margin-top:6px;letter-spacing:1px}
+.nav{width:100%;display:block;text-align:left;background:transparent;color:#dce5ff;padding:12px;margin:3px 0}
+.nav.active,.nav:hover{background:#315bff;color:white}
+.main{padding:25px;flex:1;min-width:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.top h1{font-size:25px;margin:0 0 5px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:15px;margin-bottom:20px}
+.card,.panel{background:white;border-radius:15px;padding:19px;box-shadow:0 5px 22px #13234a08;margin-bottom:17px}
+.card p{margin:0;color:#7c879d;font-size:13px}
+.card strong{display:block;font-size:27px;color:#315bff;margin-top:12px}
+.panel h3{margin:0 0 8px}
+.tablewrap{overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:720px;margin-top:12px}
+th,td{text-align:left;padding:12px;border-bottom:1px solid #edf0f6;font-size:13px;vertical-align:top}
+th{color:#7c879d;font-weight:bold}
+.badge{display:inline-block;padding:5px 9px;border-radius:30px;background:#fff2cf;color:#946400;font-size:11px;font-weight:bold}
+.badge.ok{background:#dcf8e9;color:#087b45}
+.badge.no{background:#ffe5e5;color:#b42323}
+.action{padding:7px 9px;margin:2px;font-size:11px}
+.field{margin:10px 0}
+.field label{display:block;font-size:12px;font-weight:bold;color:#53617a}
+.field input,.field select,.field textarea{width:100%;border:1px solid #dce3ef;border-radius:9px;padding:11px;margin-top:6px;background:white}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.notice{padding:12px;border-radius:10px;background:#f0f5ff;color:#4d5c7a;font-size:12px;margin:12px 0}
+.chat{padding:12px;background:#f7f9fd;border:1px solid #edf0f6;border-radius:10px;margin:9px 0}
+.empty{padding:25px;text-align:center;color:#8490a5}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.toolbar input{max-width:320px;border:1px solid #dce3ef;border-radius:9px;padding:10px}
+#notificationPanel{display:none;position:fixed;right:18px;top:75px;width:min(390px,calc(100vw - 30px));max-height:75vh;overflow:auto;background:white;border:1px solid #e5eaf3;border-radius:14px;box-shadow:0 15px 40px #101b3d30;z-index:50;padding:15px}
+.notification{padding:12px;border-bottom:1px solid #edf0f5}
+.notification strong{display:block;margin-bottom:5px}
+.notification small{color:#7c879d}
+#bell{position:relative;background:#26375f;color:white;font-size:18px}
+#unread{position:absolute;top:-7px;right:-7px;background:#ff4545;color:white;border-radius:20px;font-size:11px;padding:3px 6px}
+@media(max-width:950px){.side{width:210px}}
+@media(max-width:650px){.layout{display:block}.side{width:100%;padding:12px}.brand{padding-bottom:10px}.nav{display:inline-block;width:auto;padding:10px;margin:2px}.main{padding:15px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div id="login" class="login">
+ <div class="logo">ADAN'S MARKETPLACE</div>
+ <h2>Admin Control Center</h2>
+ <p class="muted">Sign in with the authorized administrator Google account.</p>
+ <button id="loginBtn" class="primary" style="width:100%;margin-top:14px">Continue with Google</button>
+ <p id="loginMsg" class="muted"></p>
+</div>
+
+<div id="app" class="layout hidden">
+<aside class="side">
+ <div class="brand">ADAN'S ADMIN<small>MARKETPLACE CONTROL PANEL</small></div>
+ <button class="nav active" data-page="Dashboard">▦ Dashboard</button>
+ <button class="nav" data-page="Products">▣ Products</button>
+ <button class="nav" data-page="Sellers">♙ Sellers</button>
+ <button class="nav" data-page="Orders">▤ Orders & Tracking</button>
+ <button class="nav" data-page="Delivery">♧ Delivery People</button>
+ <button class="nav" data-page="Withdrawals">⇧ Withdrawals</button>
+ <button class="nav" data-page="Commission">₹ Commission</button>
+ <button class="nav" data-page="Users">♧ Users</button>
+ <button class="nav" data-page="Reviews">★ Reviews</button>
+ <button class="nav" data-page="Chats">☏ Chat Monitoring</button>
+ <button class="nav" id="logoutBtn">⇥ Logout</button>
+</aside>
+
+<main class="main">
+ <header class="top">
+  <div>
+   <h1 id="title">Dashboard</h1>
+   <div class="muted">Marketplace administration · <span id="adminEmail"></span></div>
+  </div>
+  <div style="display:flex;gap:8px">
+   <button id="bell" onclick="toggleNotifications()">♢ <span id="unread">0</span></button>
+   <button id="refreshBtn" class="dark">↻ Refresh Data</button>
+  </div>
+ </header>
+ <div id="content"></div>
+</main>
+</div>
+
+<div id="notificationPanel">
+ <div style="display:flex;justify-content:space-between;align-items:center">
+  <strong>Admin Notifications</strong>
+  <button class="green" onclick="markAllRead()">Mark all read</button>
+ </div>
+ <div id="notificationList"></div>
+</div>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut}
+ from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {
+ getFirestore,collection,getDocs,doc,updateDoc,deleteDoc,addDoc,
+ setDoc,serverTimestamp,getDoc,onSnapshot,query,where
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const firebaseConfig={
+ apiKey:"AIzaSyA-J6Y9kYKsUkAjdgYtWjfw4iWlB1VNv98",
+  authDomain: "adan-s-marketplace.firebaseapp.com",
+  projectId: "adan-s-marketplace",
+  storageBucket: "adan-s-marketplace.firebasestorage.app",
+  messagingSenderId: "173210243617",
+  appId: "1:173210243617:web:0da5165c5cd7f0ed784960",
+  measurementId: "G-3KMG8SD614"
+};
+
+const ADMIN_UID='XjF9qI5i2VcCytmg1Nqjs1Gd9Tj2';
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=getFirestore(app);
+const provider=new GoogleAuthProvider();
+
+let data={
+ users:[],products:[],orders:[],chats:[],withdrawals:[],
+ delivery:[],reviews:[],private:{},sellerPrivate:{}
+};
+
+let current='Dashboard';
+let listeners=[];
+let notifications=[];
+let unreadCount=0;
+let seenOrders=new Set(),seenReviews=new Set(),seenMessages=new Set();
+let firstOrders=true,firstReviews=true,firstMessages=true;
+let audioContext=null;
+
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({
+ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+const rs=n=>'Rs. '+Number(n||0).toLocaleString('en-PK');
+
+const stamp=v=>{
+ if(!v)return '—';
+ if(v.toDate)return v.toDate().toLocaleString();
+ let d=new Date(v);
+ return isNaN(d)?esc(v):d.toLocaleString();
+};
+
+const badge=s=>{
+ let v=String(s||'pending');
+ let cls=['approved','active','paid','delivered','admin approved'].includes(v.toLowerCase())?'ok':
+ ['rejected','banned','cancelled'].includes(v.toLowerCase())?'no':'';
+ return `<span class="badge ${cls}">${esc(v)}</span>`;
+};
+
+function beep(){
+ try{
+  if(!audioContext)audioContext=new(window.AudioContext||window.webkitAudioContext)();
+  if(audioContext.state==='suspended')audioContext.resume();
+  const now=audioContext.currentTime;
+  [0,.22].forEach((delay,i)=>{
+   const osc=audioContext.createOscillator();
+   const gain=audioContext.createGain();
+   osc.type='sine';
+   osc.frequency.value=i===0?880:1175;
+   gain.gain.setValueAtTime(.0001,now+delay);
+   gain.gain.exponentialRampToValueAtTime(.16,now+delay+.02);
+   gain.gain.exponentialRampToValueAtTime(.0001,now+delay+.16);
+   osc.connect(gain);gain.connect(audioContext.destination);
+   osc.start(now+delay);osc.stop(now+delay+.18);
+  });
+ }catch(e){console.warn(e)}
+}
+
+function renderNotifications(){
+ $('unread').textContent=unreadCount>99?'99+':unreadCount;
+ $('notificationList').innerHTML=notifications.length?
+ notifications.map(n=>`
+ <div class="notification">
+  <strong>${esc(n.title)}</strong>
+  <div>${esc(n.message)}</div>
+  <small>${new Date(n.time).toLocaleString()}</small>
+ </div>`).join(''):
+ '<div class="empty">No notifications yet.</div>';
+}
+
+function addNotification(title,message,id,type){
+ const key=type+'_'+id;
+ if(notifications.some(n=>n.key===key))return;
+ notifications.unshift({key,title,message,id,type,time:Date.now(),read:false});
+ notifications=notifications.slice(0,100);
+ unreadCount++;
+ try{
+  localStorage.setItem('admin_market_notifications',JSON.stringify(notifications));
+ }catch(e){}
+ renderNotifications();
+ beep();
+}
+
+function loadNotifications(){
+ try{
+  notifications=JSON.parse(localStorage.getItem('admin_market_notifications')||'[]');
+  if(!Array.isArray(notifications))notifications=[];
+ }catch(e){notifications=[]}
+ unreadCount=notifications.filter(n=>!n.read).length;
+ renderNotifications();
+}
+
+window.toggleNotifications=()=>{
+ const p=$('notificationPanel');
+ p.style.display=p.style.display==='block'?'none':'block';
+};
+
+window.markAllRead=()=>{
+ notifications=notifications.map(n=>({...n,read:true}));
+ unreadCount=0;
+ localStorage.setItem('admin_market_notifications',JSON.stringify(notifications));
+ renderNotifications();
+};
+
+function stopListeners(){
+ listeners.forEach(fn=>{try{fn()}catch(e){}});
+ listeners=[];
+}
+
+function resetNotifications(){
+ stopListeners();
+ seenOrders.clear();seenReviews.clear();seenMessages.clear();
+ firstOrders=true;firstReviews=true;firstMessages=true;
+ notifications=[];unreadCount=0;
+ renderNotifications();
+}
+
+$('loginBtn').onclick=async()=>{
+ try{
+  $('loginMsg').textContent='Signing in...';
+  await signInWithPopup(auth,provider);
+ }catch(e){$('loginMsg').textContent=e.message}
+};
+
+$('logoutBtn').onclick=()=>signOut(auth);
+
+$('refreshBtn').onclick=async()=>{
+ await load();
+ show(current);
+};
+
+document.querySelectorAll('.nav[data-page]').forEach(b=>{
+ b.onclick=()=>show(b.dataset.page);
+});
+
+onAuthStateChanged(auth,async user=>{
+ if(!user){
+  stopListeners();
+  $('login').classList.remove('hidden');
+  $('app').classList.add('hidden');
+  return;
+ }
+ if(user.uid!==ADMIN_UID){
+  $('loginMsg').textContent='Access denied: this is not the authorized admin account.';
+  await signOut(auth);
+  return;
+ }
+ $('login').classList.add('hidden');
+ $('app').classList.remove('hidden');
+ $('adminEmail').textContent=user.email||'';
+ loadNotifications();
+ await load();
+ if(auth.currentUser?.uid===ADMIN_UID){
+  show('Dashboard');
+  startNotificationListeners();
+ }
+});
+
+async function readCol(name){
+ const s=await getDocs(collection(db,name));
+ return s.docs.map(x=>({id:x.id,...x.data()}));
+}
+
+async function load(){
+ const names=['users','products','orders','chats','withdrawals','deliveryPeople','reviews'];
+ const results=await Promise.allSettled(names.map(readCol));
+ const keys=['users','products','orders','chats','withdrawals','delivery','reviews'];
+ results.forEach((r,i)=>{
+  if(r.status==='fulfilled')data[keys[i]]=r.value;
+  else{
+   console.warn(names[i]+' could not load:',r.reason?.message);
+   data[keys[i]]=[];
+  }
+ });
+
+ data.private={};
+ data.sellerPrivate={};
+
+ await Promise.all(data.orders.map(async o=>{
+  try{
+   const q=await getDoc(doc(db,'orderPrivate',o.id));
+   if(q.exists())data.private[o.id]=q.data();
+  }catch(e){console.warn('Private order unavailable:',e.message)}
+ }));
+
+ const sellerIds=[...new Set(data.withdrawals.map(w=>w.sellerId).filter(Boolean))];
+ await Promise.all(sellerIds.map(async id=>{
+  try{
+   const q=await getDoc(doc(db,'sellerPrivate',id));
+   if(q.exists())data.sellerPrivate[id]=q.data();
+  }catch(e){console.warn('Seller payout details unavailable:',e.message)}
+ }));
+}
+
+function show(p){
+ current=p;
+ $('title').textContent=p;
+ document.querySelectorAll('.nav[data-page]').forEach(b=>{
+  b.classList.toggle('active',b.dataset.page===p);
+ });
+ ({
+  Dashboard,Products,Sellers,Orders,Delivery,Withdrawals,
+  Commission,Users,Reviews,Chats
+ }[p]||Dashboard)();
+}
+
+function Dashboard(){
+ const sellers=data.users.filter(u=>u.seller||u.role==='seller'||(u.roles||[]).includes('seller'));
+ const delivered=data.orders.filter(o=>String(o.trackingStatus||o.status).toLowerCase()==='delivered');
+ $('content').innerHTML=`
+ <div class="cards">
+  <div class="card"><p>Total Users</p><strong>${data.users.length}</strong></div>
+  <div class="card"><p>Seller Accounts</p><strong>${sellers.length}</strong></div>
+  <div class="card"><p>Total Products</p><strong>${data.products.length}</strong></div>
+  <div class="card"><p>Total Orders</p><strong>${data.orders.length}</strong></div>
+  <div class="card"><p>Pending Products</p><strong>${data.products.filter(x=>x.status==='pending').length}</strong></div>
+  <div class="card"><p>Pending Seller Approvals</p><strong>${sellers.filter(x=>(x.sellerStatus||'pending')==='pending').length}</strong></div>
+  <div class="card"><p>Withdrawal Requests</p><strong>${data.withdrawals.filter(x=>x.status!=='paid').length}</strong></div>
+  <div class="card"><p>Delivered Orders</p><strong>${delivered.length}</strong></div>
+  <div class="card"><p>Total Reviews</p><strong>${data.reviews.length}</strong></div>
+ </div>
+ <div class="panel">
+  <h3>Marketplace Overview</h3>
+  <p class="muted">Manage seller approvals, products, orders, reviews, tracking, delivery people, withdrawals and customer conversations.</p>
+  <div class="notice">Buyer private delivery information is retrieved separately from the restricted orderPrivate collection. Actual access depends on your Firestore security rules.</div>
+ </div>`;
+}
+
+function Products(){
+ $('content').innerHTML=`
+ <div class="panel"><h3>Product Review</h3>
+ <div class="tablewrap"><table>
+ <thead><tr><th>Product</th><th>Seller</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+ <tbody>${data.products.map(p=>`
+ <tr><td>${esc(p.name||p.productName)}</td>
+ <td>${esc(p.shopName||p.shop||p.sellerName||p.sellerId)}</td>
+ <td>${rs(p.price)}</td><td>${badge(p.status)}</td>
+ <td><button class="action green" onclick="productStatus('${p.id}','approved')">Approve</button>
+ <button class="action red" onclick="productStatus('${p.id}','rejected')">Reject</button>
+ <button class="action soft" onclick="removeProduct('${p.id}')">Delete</button></td></tr>
+ `).join('')||'<tr><td colspan="5" class="empty">No products found.</td></tr>'}</tbody>
+ </table></div></div>`;
+}
+
+window.productStatus=async(id,status)=>{
+ if(!confirm(status+' this product?'))return;
+ try{
+  await updateDoc(doc(db,'products',id),{
+   status,reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid
+  });
+  await load();Products();
+ }catch(e){alert(e.message)}
+};
+
+window.removeProduct=async id=>{
+ if(!confirm('Permanently delete this product?'))return;
+ try{
+  await deleteDoc(doc(db,'products',id));
+  await load();Products();
+ }catch(e){alert(e.message)}
+};
+
+function Sellers(){
+ const a=data.users.filter(u=>u.seller||u.role==='seller'||(u.roles||[]).includes('seller'));
+ $('content').innerHTML=`
+ <div class="panel"><h3>Seller Applications & Accounts</h3>
+ <div class="tablewrap"><table>
+ <thead><tr><th>Shop</th><th>Owner</th><th>Email</th><th>Phone</th><th>Approval</th><th>Account</th><th>Actions</th></tr></thead>
+ <tbody>${a.map(u=>{
+  const s=u.seller||{};
+  const st=u.sellerStatus||s.status||'pending';
+  return `<tr><td>${esc(s.shop||s.shopName)}</td>
+  <td>${esc(s.name||s.ownerName||u.name)}</td>
+  <td>${esc(u.email)}</td><td>${esc(s.phone||s.contactNumber)}</td>
+  <td>${badge(st)}</td><td>${badge(u.sellerAccountStatus||'active')}</td>
+  <td><button class="action green" onclick="sellerApproval('${u.id}','approved')">Approve</button>
+  <button class="action red" onclick="sellerApproval('${u.id}','rejected')">Reject</button>
+  <button class="action soft" onclick="sellerBan('${u.id}')">Ban / Unban</button></td></tr>`;
+ }).join('')||'<tr><td colspan="7" class="empty">No seller applications found.</td></tr>'}</tbody>
+ </table></div></div>`;
+}
+
+window.sellerApproval=async(uid,status)=>{
+ try{
+  await updateDoc(doc(db,'users',uid),{
+   sellerStatus:status,sellerReviewedAt:serverTimestamp(),
+   sellerReviewedBy:auth.currentUser.uid
+  });
+  await setDoc(doc(db,'sellerPublic',uid),{
+   status,reviewedAt:serverTimestamp(),reviewedBy:auth.currentUser.uid
+  },{merge:true});
+  await load();Sellers();
+ }catch(e){alert('Could not update seller: '+e.message)}
+};
+
+window.sellerBan=async uid=>{
+ const u=data.users.find(x=>x.id===uid);
+ const banned=u?.sellerAccountStatus==='banned';
+ const reason=banned?'':prompt('Enter reason for seller ban:');
+ if(!banned&&!reason)return;
+ try{
+  await updateDoc(doc(db,'users',uid),{
+   sellerAccountStatus:banned?'active':'banned',
+   sellerBanReason:banned?'':reason,
+   sellerStatusUpdatedAt:serverTimestamp()
+  });
+  await setDoc(doc(db,'sellerPublic',uid),{
+   accountStatus:banned?'active':'banned',
+   banReason:banned?'':reason,updatedAt:serverTimestamp()
+  },{merge:true});
+  await load();Sellers();
+ }catch(e){alert(e.message)}
+};
+
+const tracking=[
+ 'Order Placed','Seller Accepted','Admin Approval Pending','Admin Approved',
+ 'Ready for Pickup','Picked Up','Ready to Ship','In Transit',
+ 'Out for Delivery','Delivered','Rejected','Cancelled'
+];
+
+function Orders(){
+ $('content').innerHTML=`
+ <div class="panel"><h3>Central Orders & Tracking</h3>
+ <p class="muted">Private buyer details are retrieved separately for the admin view.</p>
+ <div class="tablewrap"><table>
+ <thead><tr><th>Order</th><th>Buyer</th><th>Seller</th><th>Items</th><th>Total</th><th>Seller Decision</th><th>Admin Decision</th><th>Tracking</th><th>Private Details</th></tr></thead>
+ <tbody>${data.orders.map(o=>`
+ <tr><td>${esc(o.id)}</td>
+ <td>${esc(data.private[o.id]?.buyerName||o.buyerName||o.buyerId)}</td>
+ <td>${esc(o.sellerName||o.sellerId)}</td>
+ <td>${esc((o.items||[]).map(i=>(i.name||i.productName||'Item')+' ×'+(i.quantity||1)).join(', ')||o.productName||'—')}</td>
+ <td>${rs(o.total||o.totalAmount)}</td>
+ <td>${badge(o.sellerDecision||'pending')}</td>
+ <td>${badge(o.adminDecision||'pending')}</td>
+ <td><select id="track_${o.id}">${tracking.map(t=>`<option ${((o.trackingStatus||o.status)===t)?'selected':''}>${t}</option>`).join('')}</select>
+ <button class="action primary" onclick="saveTracking('${o.id}')">Save</button>
+ <button class="action green" onclick="adminDecision('${o.id}','approved')">Approve</button>
+ <button class="action red" onclick="adminDecision('${o.id}','rejected')">Reject</button></td>
+ <td><button class="action soft" onclick="privateOrder('${o.id}')">View Address</button><div id="private_${o.id}" class="muted"></div></td></tr>
+ `).join('')||'<tr><td colspan="9" class="empty">No central orders found.</td></tr>'}</tbody>
+ </table></div></div>`;
+}
+
+window.saveTracking=async id=>{
+ const v=$('track_'+id).value;
+ try{
+  await updateDoc(doc(db,'orders',id),{
+   trackingStatus:v,trackingUpdatedAt:serverTimestamp(),
+   trackingUpdatedBy:auth.currentUser.uid
+  });
+  await load();Orders();
+ }catch(e){alert('Tracking update failed: '+e.message)}
+};
+
+window.adminDecision=async(id,status)=>{
+ const order=data.orders.find(o=>o.id===id);
+ if(status==='approved'&&String(order?.sellerDecision||'').toLowerCase()!=='accepted'){
+  alert('Seller must accept this order before Admin approval.');return;
+ }
+ if(!confirm(status+' order '+id+'?'))return;
+ try{
+  await updateDoc(doc(db,'orders',id),{
+   adminDecision:status,
+   trackingStatus:status==='approved'?'Admin Approved':'Rejected',
+   adminReviewedAt:serverTimestamp(),
+   adminReviewedBy:auth.currentUser.uid
+  });
+  await load();Orders();
+ }catch(e){alert(e.message)}
+};
+
+window.privateOrder=async id=>{
+ const box=$('private_'+id);
+ box.textContent='Loading...';
+ try{
+  let p=data.private[id];
+  if(!p){
+   const s=await getDoc(doc(db,'orderPrivate',id));
+   if(!s.exists()){box.textContent='No private record found.';return}
+   p=s.data();data.private[id]=p;
+  }
+  box.innerHTML=`<br>Name: ${esc(p.buyerName||p.fullName||p.name)}
+  <br>Email: ${esc(p.buyerEmail||'—')}
+  <br>Phone: ${esc(p.buyerPhone||p.phone||p.phoneNumber)}
+  <br>City: ${esc(p.city)}
+  <br>Address: ${esc(p.deliveryAddress||p.fullAddress||p.address)}
+  <br>Payment Method: ${esc(p.paymentMethod||'—')}
+  <br>Payment Txn: ${esc(p.paymentTransactionId||p.transactionId||'—')}`;
+ }catch(e){box.textContent='Access error: '+e.message}
+};
+
+function Delivery(){
+ $('content').innerHTML=`
+ <div class="panel"><h3>Add Delivery Person</h3>
+ <div class="grid2">
+ <div class="field"><label>Delivery Person Name</label><input id="dName"></div>
+ <div class="field"><label>Phone Number</label><input id="dPhone"></div>
+ </div><button class="primary" onclick="addDelivery()">Add Delivery Person</button></div>
+ <div class="panel"><h3>Delivery Team</h3><div class="tablewrap"><table>
+ <thead><tr><th>Name</th><th>Phone</th><th>Actions</th></tr></thead>
+ <tbody>${data.delivery.map(d=>`<tr><td>${esc(d.name)}</td><td>${esc(d.phone)}</td>
+ <td><button class="action soft" onclick="editDelivery('${d.id}')">Edit</button>
+ <button class="action red" onclick="deleteDelivery('${d.id}')">Delete</button></td></tr>`
+ ).join('')||'<tr><td colspan="3" class="empty">No delivery people added.</td></tr>'}</tbody>
+ </table></div></div>
+ <div class="panel"><h3>Assign to Order</h3>
+ <div class="grid2">
+ <div class="field"><label>Order ID</label><select id="assignOrder">${data.orders.map(o=>`<option value="${o.id}">${esc(o.id)}</option>`).join('')}</select></div>
+ <div class="field"><label>Delivery Person</label><select id="assignPerson">${data.delivery.map(d=>`<option value="${d.id}">${esc(d.name)} — ${esc(d.phone)}</option>`).join('')}</select></div>
+ </div><button class="primary" onclick="assignDelivery()">Assign</button></div>`;
+}
+
+window.addDelivery=async()=>{
+ const name=$('dName').value.trim(),phone=$('dPhone').value.trim();
+ if(!name||!phone)return alert('Enter name and phone number.');
+ try{
+  await addDoc(collection(db,'deliveryPeople'),{
+   name,phone,createdAt:serverTimestamp(),createdBy:auth.currentUser.uid
+  });
+  await load();Delivery();
+ }catch(e){alert(e.message)}
+};
+
+window.editDelivery=async id=>{
+ const d=data.delivery.find(x=>x.id===id);
+ const name=prompt('Delivery person name',d.name);
+ if(name===null)return;
+ const phone=prompt('Phone number',d.phone);
+ if(phone===null)return;
+ try{
+  await updateDoc(doc(db,'deliveryPeople',id),{
+   name:name.trim(),phone:phone.trim(),updatedAt:serverTimestamp()
+  });
+  await load();Delivery();
+ }catch(e){alert(e.message)}
+};
+
+window.deleteDelivery=async id=>{
+ if(!confirm('Delete this delivery person?'))return;
+ try{await deleteDoc(doc(db,'deliveryPeople',id));await load();Delivery()}
+ catch(e){alert(e.message)}
+};
+
+window.assignDelivery=async()=>{
+ const oid=$('assignOrder').value,pid=$('assignPerson').value;
+ if(!oid||!pid)return alert('Choose an order and delivery person.');
+ const p=data.delivery.find(x=>x.id===pid);
+ try{
+  await updateDoc(doc(db,'orders',oid),{
+   deliveryPersonName:p.name,deliveryPersonPhone:p.phone,
+   deliveryPersonId:p.id,deliveryAssignedAt:serverTimestamp()
+  });
+  await load();alert('Delivery person assigned.');Delivery();
+ }catch(e){alert(e.message)}
+};
+
+function Withdrawals(){
+ $('content').innerHTML=`
+ <div class="panel"><h3>Seller Withdrawal Requests</h3>
+ <p class="muted">Payout information is stored in the restricted sellerPrivate collection. Any real payout should be handled by an authorized adult account holder.</p>
+ <div class="tablewrap"><table>
+ <thead><tr><th>Request</th><th>Seller</th><th>Amount</th><th>Payment Details</th><th>Status</th><th>Admin Action</th></tr></thead>
+ <tbody>${data.withdrawals.map(w=>{
+  const p=data.sellerPrivate[w.sellerId]||{};
+  return `<tr><td>${esc(w.id)}</td>
+  <td>${esc(w.sellerName||w.sellerId)}<br>${esc(w.sellerEmail||'')}</td>
+  <td>${rs(w.amount)}</td>
+  <td>${esc(p.accountHolder||'')}<br>${esc(p.paymentMethod||'')}<br>${esc(p.iban||'')}<br>${esc(p.easypaisa||'')}</td>
+  <td>${badge(w.status||'pending')}</td>
+  <td><button class="action green" onclick="markWithdrawal('${w.id}')">Mark Paid</button>
+  <button class="action red" onclick="rejectWithdrawal('${w.id}')">Reject</button></td></tr>`;
+ }).join('')||'<tr><td colspan="6" class="empty">No withdrawal requests found.</td></tr>'}</tbody>
+ </table></div></div>`;
+}
+
+window.markWithdrawal=async id=>{
+ const tx=prompt('Enter payout transaction/reference ID:');
+ if(!tx)return;
+ try{
+  await updateDoc(doc(db,'withdrawals',id),{
+   status:'paid',transactionId:tx.trim(),paidAt:serverTimestamp(),
+   processedBy:auth.currentUser.uid
+  });
+  await load();Withdrawals();
+ }catch(e){alert(e.message)}
+};
+
+window.rejectWithdrawal=async id=>{
+ const reason=prompt('Reason for rejection:');
+ if(!reason)return;
+ try{
+  await updateDoc(doc(db,'withdrawals',id),{
+   status:'rejected',rejectionReason:reason,
+   reviewedAt:serverTimestamp(),processedBy:auth.currentUser.uid
+  });
+  await load();Withdrawals();
+ }catch(e){alert(e.message)}
+};
+
+function Commission(){
+ const done=data.orders.filter(o=>['delivered','completed'].includes(String(o.trackingStatus||o.status||'').toLowerCase()));
+ const successful=done.reduce((s,o)=>s+Number(o.total||o.totalAmount||0)*.06,0);
+ const cancelled=data.orders.filter(o=>String(o.trackingStatus||o.status||'').toLowerCase()==='cancelled');
+ const cancelFees=cancelled.reduce((s,o)=>s+Number(o.total||o.totalAmount||0)*.01,0);
+ $('content').innerHTML=`
+ <div class="cards">
+ <div class="card"><p>Successful Order Seller Commission · 6%</p><strong>${rs(successful)}</strong></div>
+ <div class="card"><p>Cancelled Order Seller Fee · 1%</p><strong>${rs(cancelFees)}</strong></div>
+ <div class="card"><p>Cancelled Order Buyer Fee · 1%</p><strong>${rs(cancelFees)}</strong></div>
+ <div class="card"><p>Successful Orders Count</p><strong>${done.length}</strong></div>
+ </div>
+ <div class="panel"><h3>Commission Rules</h3>
+ <p class="muted">Estimates only, calculated from order totals. Confirm the final accounting policy and authorized adult oversight before collecting or transferring real funds.</p></div>`;
+}
+
+function Users(){
+ $('content').innerHTML=`
+ <div class="panel"><h3>Registered Users</h3>
+ <div class="tablewrap"><table>
+ <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>UID</th></tr></thead>
+ <tbody>${data.users.map(u=>`
+ <tr><td>${esc(u.name||u.seller?.name)}</td>
+ <td>${esc(u.email)}</td>
+ <td>${esc(u.role||(u.seller?'seller':'buyer'))}</td>
+ <td>${badge(u.userStatus||'active')}</td>
+ <td>${esc(u.id)}</td></tr>
+ `).join('')||'<tr><td colspan="5" class="empty">No users found.</td></tr>'}</tbody>
+ </table></div></div>`;
+}
+
+function Reviews(){
+ const avg=data.reviews.length?
+ data.reviews.reduce((s,r)=>s+Number(r.rating||0),0)/data.reviews.length:0;
+ $('content').innerHTML=`
+ <div class="cards">
+  <div class="card"><p>Total Reviews</p><strong>${data.reviews.length}</strong></div>
+  <div class="card"><p>Average Rating</p><strong>${avg.toFixed(1)} ★</strong></div>
+ </div>
+ <div class="panel"><h3>Customer Reviews</h3>
+ <div class="tablewrap"><table>
+ <thead><tr><th>Product</th><th>Seller</th><th>Buyer</th><th>Rating</th><th>Review</th><th>Date</th></tr></thead>
+ <tbody>${data.reviews.map(r=>`
+ <tr><td>${esc(r.productName||r.productId||'Product')}</td>
+ <td>${esc(r.sellerName||r.sellerId||'—')}</td>
+ <td>${esc(r.buyerName||r.buyerEmail||r.buyerId||'Customer')}</td>
+ <td>${'★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}</td>
+ <td>${esc(r.text||r.comment||'')}</td>
+ <td>${stamp(r.createdAt)}</td></tr>
+ `).join('')||'<tr><td colspan="6" class="empty">No reviews found.</td></tr>'}</tbody>
+ </table></div></div>`;
+}
+
+async function Chats(){
+ $('content').innerHTML='<div class="panel"><h3>Chat Monitoring</h3><p class="muted">Loading conversations...</p></div>';
+ try{
+  let html='';
+  for(const c of data.chats){
+   const m=await getDocs(collection(db,'chats',c.id,'messages'));
+   const arr=m.docs.map(x=>x.data()).sort((a,b)=>
+    (a.createdAt?.toMillis?.()||0)-(b.createdAt?.toMillis?.()||0)
+   );
+   html+=`<div class="panel"><h3>Conversation ${esc(c.id)}</h3>
+   <p class="muted">Participants: ${esc((c.participants||[]).join(', '))}</p>
+   ${arr.map(x=>`<div class="chat">
+    <b>${esc(x.senderName||x.senderEmail||x.senderId||'User')}</b>
+    <p>${esc(x.text||x.message||x.content)}</p>
+    <small class="muted">${stamp(x.createdAt||x.timestamp)}</small>
+   </div>`).join('')||'<p class="muted">No messages.</p>'}</div>`;
+  }
+  $('content').innerHTML=`<div class="notice">Chat monitoring is intended for marketplace safety and support.</div>${html||'<div class="panel empty">No conversations found.</div>'}`;
+ }catch(e){
+  $('content').innerHTML=`<div class="panel">Could not load chats: ${esc(e.message)}. Check chat read permissions.</div>`;
+ }
+}
+
+/* REAL-TIME ADMIN NOTIFICATIONS */
+function startNotificationListeners(){
+ stopListeners();
+ firstOrders=true;firstReviews=true;firstMessages=true;
+ seenOrders.clear();seenReviews.clear();seenMessages.clear();
+
+ const ordersQ=collection(db,'orders');
+ listeners.push(onSnapshot(ordersQ,snap=>{
+  if(!firstOrders){
+   snap.docChanges().forEach(change=>{
+    if(change.type==='added'&&!seenOrders.has(change.doc.id)){
+     addNotification('New Order','A new marketplace order has been created.',change.doc.id,'order');
+    }
+   });
+  }
+  snap.docs.forEach(d=>seenOrders.add(d.id));
+  firstOrders=false;
+ },e=>console.warn('Order notifications:',e.message)));
+
+ const reviewsQ=collection(db,'reviews');
+ listeners.push(onSnapshot(reviewsQ,snap=>{
+  if(!firstReviews){
+   snap.docChanges().forEach(change=>{
+    if(change.type==='added'&&!seenReviews.has(change.doc.id)){
+     addNotification('New Review','A customer has submitted a product review.',change.doc.id,'review');
+    }
+   });
+  }
+  snap.docs.forEach(d=>seenReviews.add(d.id));
+  firstReviews=false;
+ },e=>console.warn('Review notifications:',e.message)));
+
+ const chatsQ=collection(db,'chats');
+ listeners.push(onSnapshot(chatsQ,snap=>{
+  snap.docChanges().forEach(change=>{
+   if(change.type==='added'&&!firstMessages&&!seenMessages.has(change.doc.id)){
+    addNotification('New Chat','A new marketplace conversation was created.',change.doc.id,'chat');
+   }
+   seenMessages.add(change.doc.id);
+  });
+  firstMessages=false;
+ },e=>console.warn('Chat notifications:',e.message)));
+}
+
+document.addEventListener('click',e=>{
+ if(!$('notificationPanel').contains(e.target)&&!$('bell').contains(e.target)){
+  $('notificationPanel').style.display='none';
+ }
+});
+</script>
+</body>
+</html>
